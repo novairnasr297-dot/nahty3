@@ -177,6 +177,7 @@
       box.style.display = "block";
     };
 
+
     const loginForm = document.getElementById("login-form");
     if (loginForm) {
       loginForm.onsubmit = async (e) => {
