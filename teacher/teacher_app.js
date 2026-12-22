@@ -39,7 +39,7 @@
     // Builder draft
     editingExam: null,
     // AI Agent state
-    aiConfig: { configured: false, model: "google/gemini-3.8-flash", autoGradeOnSubmit: false, gradingTone: "", defaultLang: "ar" },
+    aiConfig: { configured: false, apiKeyMasked: "", model: "gemini-2.5-flash", autoGradeOnSubmit: false, gradingTone: "", defaultLang: "ar" },
     aiFiles: [], // [{ name, mimeType, dataUrl, textContent }]
     aiGenerated: null,
     aiBusy: false,
@@ -90,7 +90,7 @@
       api.get("/api/teacher/submissions"),
       api.get("/api/announcements"),
       api.get("/api/settings/public"),
-      api.get("/api/teacher/ai/config").catch(() => ({ configured: false, model: "google/gemini-3.8-flash" }))
+      api.get("/api/teacher/ai/config").catch(() => ({ configured: false, model: "gemini-2.5-flash" }))
     ]);
     state.dashboard = dash;
     state.exams = exRes.exams || [];
@@ -140,7 +140,7 @@
             <form id="t-login-form">
               <div class="field">
                 <label>${t("email_lbl")}</label>
-                <input class="input" type="email" name="identifier" id="t-email" placeholder="eman@queenofmath.com" required>
+                <input class="input" type="email" name="identifier" id="t-email" placeholder="email@example.com" required>
               </div>
               <div class="field">
                 <label>${t("password")}</label>
@@ -1305,9 +1305,16 @@
           <div class="card">
             <div class="card-header"><h3 class="card-title">${t("ai_settings_card")}</h3></div>
             <div class="field">
+              <label>${t("ai_api_key")}</label>
+              <input class="input" type="password" dir="ltr" id="ai-key-inp" value="${esc(cfg.apiKeyMasked || "")}" placeholder="AIzaSy...">
+              <small>${isEn() ? "Get a free key from" : "احصلي على مفتاح مجاني من"} <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--teal-700);font-weight:800;text-decoration:underline">Google AI Studio</a></small>
+            </div>
+            <div class="field">
               <label>${t("ai_model")}</label>
               <select class="select" dir="ltr" id="ai-model-sel">
-                ${["google/gemini-3.8-flash", "google/gemini-3.6-flash", "google/gemini-3.5-flash-lite"].map(m => `<option value="${m}" ${cfg.model === m ? "selected" : ""}>${m.slice(7)}</option>`).join("")}
+                <option value="gemini-2.5-flash" ${cfg.model === "gemini-2.5-flash" ? "selected" : ""}>gemini-2.5-flash (Recommended)</option>
+                <option value="gemini-2.5-pro" ${cfg.model === "gemini-2.5-pro" ? "selected" : ""}>gemini-2.5-pro (Best Math Reasoning)</option>
+                <option value="gemini-2.0-flash" ${cfg.model === "gemini-2.0-flash" ? "selected" : ""}>gemini-2.0-flash</option>
               </select>
             </div>
             <div class="field">
@@ -1376,6 +1383,7 @@
     document.getElementById("ai-save-cfg").onclick = async () => {
       try {
         await api.put("/api/teacher/ai/config", {
+          apiKey: document.getElementById("ai-key-inp").value.trim(),
           model: document.getElementById("ai-model-sel").value,
           gradingTone: document.getElementById("ai-tone-inp").value.trim(),
           autoGradeOnSubmit: document.getElementById("ai-auto-chk").checked,
@@ -1392,6 +1400,7 @@
       btn.disabled = true;
       try {
         const res = await api.post("/api/teacher/ai/test", {
+          apiKey: document.getElementById("ai-key-inp").value.trim(),
           model: document.getElementById("ai-model-sel").value
         });
         toast(res.message || "Connected!", "ok");
